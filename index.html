@@ -278,17 +278,69 @@ button:disabled{opacity:.5}
 
 const rounds=[
 
- ['C','A','T'],
 
- ['S','U','N'],
 
- ['B','A','R'],
+const startingCombinations = [
 
- ['C','O','W'],
+  "CAT", "SUN", "BAR", "COW", "DOG",
 
- ['D','O','G']
+  "XQZ", "TPK", "VNR", "AXT", "QER",
+
+  "BZO", "JQX", "ZWK", "QVP", "MRT",
+
+  "KAF", "WEX", "YUP", "GNO", "LQH",
+
+  "RIX", "PZA", "TUV", "NQK", "FJM",
+
+  "DAX", "VOB", "ZET", "KIR", "QAN",
+
+  "WOP", "HUX", "BEM", "YAK", "JOV",
+
+  "CEX", "NIP", "ZAR", "FOT", "QUM",
+
+  "VEX", "KOD", "WAZ", "JEN", "RUP",
+
+  "XAL", "GIV", "PON", "ZIK", "TAM",
+
+  "QOS", "BIX", "WEN", "JAR", "FUK",
+
+  "DOV", "YEN", "KUX", "MAB", "ZON",
+
+  "QIT", "VAK", "XEP", "RAG", "JUS",
+
+  "WIK", "FEN", "BOP", "YOR", "NAX",
+
+  "ZUP", "KEM", "QAD", "VIL", "XOR",
+
+  "JAK", "TEX", "WUM", "GAX", "PIR",
+
+  "ZEV", "QOK", "MIX", "FAR", "DUN",
+
+  "VEX", "JIP", "KAZ", "WOR", "NUB",
+
+  "XIM", "QEL", "ZAB", "YUT", "GOK",
+
+  "PAX", "RIZ", "JOM", "WEX", "KUV"
 
 ];
+
+// Shuffle combinations randomly
+
+function shuffleCombinations() {
+
+  const shuffled = [...startingCombinations];
+
+  for (let i = shuffled.length - 1; i > 0; i--) {
+
+    const j = Math.floor(Math.random() * (i + 1));
+
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+
+  }
+
+  return shuffled;
+
+}
 
 let round=0;
 
