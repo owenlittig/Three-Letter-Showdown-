@@ -1,0 +1,515 @@
+
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Three Letters Showdown</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{
+
+ margin:0;background:#171717;color:white;
+
+ font-family:Arial,sans-serif;text-align:center;
+
+}
+
+header{background:#b80000;padding:22px}
+
+h1{margin:0;font-size:27px}
+
+header p{margin:7px 0 0;color:#ffe0e0}
+
+main{max-width:480px;margin:auto;padding:18px}
+
+.panel{
+
+ background:#292929;border-radius:15px;
+
+ padding:17px;margin:14px 0;
+
+}
+
+.stats{display:flex;justify-content:space-around;gap:10px}
+
+.stat{background:#383838;padding:12px;border-radius:10px;flex:1}
+
+.number{font-size:23px;font-weight:bold;color:#ff5555}
+
+.letters{display:flex;justify-content:center;gap:10px;margin:20px}
+
+.letter{
+
+ background:#b80000;border-radius:10px;
+
+ width:65px;height:65px;display:grid;
+
+ place-items:center;font-size:30px;font-weight:bold;
+
+}
+
+input{
+
+ width:100%;padding:15px;border-radius:9px;
+
+ border:0;font-size:19px;text-align:center;
+
+ text-transform:uppercase;
+
+}
+
+button{
+
+ background:#c90000;color:white;border:0;
+
+ padding:13px 18px;border-radius:9px;
+
+ font-size:16px;font-weight:bold;margin:5px;
+
+}
+
+button:active{opacity:.7}
+
+.keyboard{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:15px}
+
+.key{background:#444;padding:13px 0;border-radius:6px;font-weight:bold}
+
+.key:active{background:#b80000}
+
+#message{min-height:25px;color:#ffd36a}
+
+#leaderboard p{display:flex;justify-content:space-between}
+
+.hidden{display:none}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>THREE LETTERS SHOWDOWN</h1>
+
+<p>Turn letters into words!</p>
+
+</header>
+
+<main>
+
+<div class="panel stats">
+
+ <div class="stat">ROUND<div class="number" id="round">1/5</div></div>
+
+ <div class="stat">YOUR POINTS<div class="number" id="score">0</div></div>
+
+ <div class="stat">YOUR LETTERS<div class="number" id="currency">0</div></div>
+
+</div>
+
+<div class="panel">
+
+<h2>Your starting letters</h2>
+
+<div class="letters" id="letters"></div>
+
+<p>Make a word containing all three letters in order.</p>
+
+<input id="word" placeholder="TYPE YOUR WORD" autocomplete="off">
+
+<div class="keyboard" id="keyboard"></div>
+
+<button onclick="submitWord()">SUBMIT WORD</button>
+
+<p id="message"></p>
+
+</div>
+
+<div class="panel">
+
+<h2>Opponent: Bot</h2>
+
+<p>Bot points: <strong id="botScore">0</strong></p>
+
+<p id="botMessage">Ready to play!</p>
+
+</div>
+
+<div class="panel">
+
+<h2>Leaderboard</h2>
+
+<div id="leaderboard">
+
+<p><span>You</span><strong id="leaderYou">0</strong></p>
+
+<p><span>Bot</span><strong id="leaderBot">0</strong></p>
+
+</div>
+
+</div>
+
+<button onclick="newGame()">NEW MATCH</button>
+
+</main>
+
+<script>
+
+const rounds=[
+
+ ['C','A','T'],['S','U','N'],
+
+ ['B','A','R'],['C','O','W'],
+
+ ['D','O','G']
+
+];
+
+let round=0,score=0,botScore=0,currency=0,played=false;
+
+const dictionary=new Set([
+
+"cat","cart","cast","coast","cost","count","coat",
+
+"scat","scant","scare","scale","scalp","scam",
+
+"sun","suns","sung","sunk","sundae","sunset",
+
+"superun","sunburn","sunblock",
+
+"bar","bark","barn","bare","bars","board","beard",
+
+"bear","boar","boast","brand","brake",
+
+"cow","cower","cows","cowed","coward",
+
+"dog","dogs","doing","dogma","dogged",
+
+"acting","active","react","tract","tactic",
+
+"about","above","abuse","acute","adopt","adult",
+
+"after","again","agent","agree","ahead","alarm",
+
+"album","alert","alien","align","alive","allow",
+
+"alone","along","alter","among","angel","anger",
+
+"angle","angry","apart","apple","apply","arena",
+
+"argue","arise","array","aside","asset","audio",
+
+"avoid","award","aware","badly","baker","basic",
+
+"beach","begin","being","below","bench","birth",
+
+"black","blame","blank","blast","block","blood",
+
+"board","brain","brand","bread","break","brick",
+
+"brief","bring","broad","brown","build","buyer",
+
+"cabin","cable","carry","catch","cause","chain",
+
+"chair","chart","check","chest","chief","child",
+
+"civil","claim","class","clean","clear","clock",
+
+"close","cloud","coach","coast","could","court",
+
+"cover","craft","crash","cream","crime","cross",
+
+"crowd","crown","daily","dance","death","delay",
+
+"depth","doing","doubt","dozen","draft","drama",
+
+"dream","dress","drink","drive","earth","eight",
+
+"elite","empty","enemy","enjoy","enter","entry",
+
+"equal","error","event","every","exact","exist",
+
+"extra","faith","false","fault","fiber","field",
+
+"fifth","fifty","fight","final","first","fixed",
+
+"flash","floor","focus","force","frame","fresh",
+
+"front","fruit","fully","funny","giant","given",
+
+"glass","going","grace","grade","grand","grant",
+
+"grass","great","green","group","grown","guard",
+
+"guess","guest","guide","happy","heart","heavy",
+
+"hello","horse","hotel","house","human","ideal",
+
+"image","index","inner","input","issue","joint",
+
+"judge","known","label","large","laser","later",
+
+"laugh","layer","learn","least","leave","legal",
+
+"level","light","limit","local","logic","loose",
+
+"lower","lucky","lunch","major","maker","march",
+
+"match","maybe","mayor","media","metal","might",
+
+"minor","model","money","month","moral","motor",
+
+"mount","mouse","mouth","movie","music","never",
+
+"night","noise","north","novel","nurse","occur",
+
+"ocean","offer","often","order","other","ought",
+
+"paint","panel","paper","party","peace","phase",
+
+"phone","photo","piece","pilot","pitch","place",
+
+"plain","plane","plant","plate","point","power",
+
+"press","price","pride","prime","print","prior",
+
+"prize","proof","proud","prove","queen","quick",
+
+"quiet","quite","radio","raise","range","rapid",
+
+"ratio","reach","ready","refer","right","river",
+
+"rough","round","route","royal","scale","scene",
+
+"scope","score","sense","serve","seven","shall",
+
+"shape","share","sharp","sheet","shelf","shell",
+
+"shift","shine","shirt","shock","shoot","short",
+
+"shown","sight","since","skill","sleep","small",
+
+"smart","smile","smith","solid","solve","sorry",
+
+"sound","south","space","speak","speed","spend",
+
+"spent","split","sport","staff","stage","stand",
+
+"start","state","steam","steel","stick","still",
+
+"stock","stone","store","storm","story","strip",
+
+"study","stuff","style","sugar","table","taken",
+
+"taste","teach","thank","their","theme","there",
+
+"these","thing","think","third","those","three",
+
+"throw","tight","times","title","today","topic",
+
+"total","touch","tough","tower","track","trade",
+
+"train","treat","trend","trial","trust","truth",
+
+"twice","under","union","unity","until","upper",
+
+"upset","urban","usage","usual","valid","value",
+
+"video","visit","voice","waste","watch","water",
+
+"wheel","where","which","while","white","whole",
+
+"woman","world","worry","worth","would","write",
+
+"wrong","young"
+
+]);
+
+function currentLetters(){
+
+ return rounds[round];
+
+}
+
+function render(){
+
+ document.getElementById('round').textContent=
+
+ Math.min(round+1,5)+'/5';
+
+ document.getElementById('score').textContent=score;
+
+ document.getElementById('currency').textContent=currency;
+
+ document.getElementById('botScore').textContent=botScore;
+
+ document.getElementById('leaderYou').textContent=score;
+
+ document.getElementById('leaderBot').textContent=botScore;
+
+ document.getElementById('letters').innerHTML=
+
+ currentLetters().map(l=>'<div class="letter">'+l+'</div>').join('');
+
+}
+
+function hasLetters(word,letters){
+
+ let pos=0;
+
+ for(let char of word){
+
+  if(char===letters[pos])pos++;
+
+  if(pos===3)return true;
+
+ }
+
+ return false;
+
+}
+
+function submitWord(){
+
+ if(played)return;
+
+ const input=document.getElementById('word');
+
+ const word=input.value.trim().toLowerCase();
+
+ const msg=document.getElementById('message');
+
+ if(word.length<3){
+
+ msg.textContent="Your word needs at least 3 letters.";
+
+ return;
+
+ }
+
+ if(!dictionary.has(word)){
+
+ msg.textContent="That word isn't in this game's dictionary.";
+
+ return;
+
+ }
+
+ if(!hasLetters(word,currentLetters().map(x=>x.toLowerCase()))){
+
+ msg.textContent="Your word must contain all three letters in order!";
+
+ return;
+
+ }
+
+ played=true;
+
+ score+=1;
+
+ currency+=Math.max(1,word.length-2);
+
+ msg.textContent="Great word! You earned "+Math.max(1,word.length-2)+" letters.";
+
+ document.getElementById('botMessage').textContent="Bot completed its turn!";
+
+ botScore+=1;
+
+ input.disabled=true;
+
+ setTimeout(nextRound,1300);
+
+ render();
+
+}
+
+function nextRound(){
+
+ if(round===4){
+
+ document.getElementById('message').textContent=
+
+ "MATCH OVER! Your score: "+score;
+
+ document.getElementById('botMessage').textContent=
+
+ "Bot score: "+botScore;
+
+ document.getElementById('word').disabled=true;
+
+ return;
+
+ }
+
+ round++;
+
+ played=false;
+
+ document.getElementById('word').value='';
+
+ document.getElementById('word').disabled=false;
+
+ document.getElementById('botMessage').textContent="Ready to play!";
+
+ document.getElementById('message').textContent="";
+
+ render();
+
+}
+
+function newGame(){
+
+ round=0;score=0;botScore=0;currency=0;played=false;
+
+ document.getElementById('word').disabled=false;
+
+ document.getElementById('word').value='';
+
+ document.getElementById('message').textContent='';
+
+ document.getElementById('botMessage').textContent='Ready to play!';
+
+ render();
+
+}
+
+const keyboard=document.getElementById('keyboard');
+
+"QWERTYUIOPASDFGHJKLZXCVBNM".split('').forEach(letter=>{
+
+ const key=document.createElement('button');
+
+ key.className='key';
+
+ key.textContent=letter;
+
+ key.onclick=()=>{
+
+ const input=document.getElementById('word');
+
+ if(!input.disabled)input.value+=letter;
+
+ };
+
+ keyboard.appendChild(key);
+
+});
+
+render();
+
+</script>
+
+</body>
+
+</html>
