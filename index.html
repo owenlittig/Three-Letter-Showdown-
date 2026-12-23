@@ -1,0 +1,787 @@
+
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Three Letters Showdown</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{
+
+ margin:0;
+
+ background:#102B50;
+
+ color:white;
+
+ font-family:Arial,sans-serif;
+
+ text-align:center;
+
+}
+
+header{
+
+ background:#174A9C;
+
+ padding:24px 10px;
+
+ border-bottom:4px solid #FFD43B;
+
+}
+
+h1{margin:0;font-size:27px;color:#FFD43B}
+
+header p{margin:8px 0 0}
+
+main{max-width:480px;margin:auto;padding:16px}
+
+.panel{
+
+ background:#174A9C;
+
+ border:1px solid #3469A7;
+
+ border-radius:15px;
+
+ padding:17px;
+
+ margin:14px 0;
+
+}
+
+.stats{display:flex;gap:8px}
+
+.stat{
+
+ background:#102B50;
+
+ padding:12px 5px;
+
+ border-radius:10px;
+
+ flex:1;
+
+}
+
+.number{
+
+ font-size:23px;
+
+ font-weight:bold;
+
+ color:#FFD43B;
+
+}
+
+.letters{
+
+ display:flex;
+
+ justify-content:center;
+
+ gap:10px;
+
+ margin:20px;
+
+}
+
+.letter{
+
+ background:#FFD43B;
+
+ color:#102B50;
+
+ border-radius:10px;
+
+ width:65px;
+
+ height:65px;
+
+ display:grid;
+
+ place-items:center;
+
+ font-size:30px;
+
+ font-weight:bold;
+
+}
+
+input{
+
+ width:100%;
+
+ padding:15px;
+
+ border-radius:9px;
+
+ border:2px solid #FFD43B;
+
+ background:#102B50;
+
+ color:white;
+
+ font-size:22px;
+
+ text-align:center;
+
+ text-transform:uppercase;
+
+ caret-color:transparent;
+
+}
+
+input:focus{outline:2px solid #FFD43B}
+
+button{
+
+ background:#FFD43B;
+
+ color:#102B50;
+
+ border:0;
+
+ padding:13px 16px;
+
+ border-radius:9px;
+
+ font-size:15px;
+
+ font-weight:bold;
+
+ margin:5px;
+
+ cursor:pointer;
+
+}
+
+button:disabled{opacity:.5}
+
+.keyboard{
+
+ display:flex;
+
+ flex-direction:column;
+
+ gap:7px;
+
+ margin:15px auto;
+
+ max-width:420px;
+
+}
+
+.keyrow{
+
+ display:flex;
+
+ justify-content:center;
+
+ gap:4px;
+
+}
+
+.key{
+
+ flex:1;
+
+ min-width:0;
+
+ margin:0;
+
+ padding:14px 0;
+
+ font-size:16px;
+
+ border-radius:6px;
+
+}
+
+.actions{
+
+ display:flex;
+
+ justify-content:center;
+
+ flex-wrap:wrap;
+
+}
+
+#message{
+
+ min-height:25px;
+
+ color:#FFD43B;
+
+}
+
+#leaderboard p{
+
+ display:flex;
+
+ justify-content:space-between;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>THREE LETTERS SHOWDOWN</h1>
+
+<p>Turn letters into words!</p>
+
+</header>
+
+<main>
+
+<div class="panel stats">
+
+ <div class="stat">
+
+  ROUND
+
+  <div class="number" id="round">1/5</div>
+
+ </div>
+
+ <div class="stat">
+
+  POINTS
+
+  <div class="number" id="score">0</div>
+
+ </div>
+
+ <div class="stat">
+
+  LETTERS
+
+  <div class="number" id="currency">0</div>
+
+ </div>
+
+</div>
+
+<div class="panel">
+
+<h2>Your starting letters</h2>
+
+<div class="letters" id="letters">...</div>
+
+<p>Make a word containing all three letters in order.</p>
+
+<input id="word" placeholder="YOUR WORD" readonly
+
+       inputmode="none" autocomplete="off">
+
+<p id="dictionaryStatus">Loading dictionary and finding playable combinations...</p>
+
+<div class="keyboard" id="keyboard"></div>
+
+<div class="actions">
+
+ <button onclick="backspace()">⌫ DELETE</button>
+
+ <button onclick="clearWord()">CLEAR</button>
+
+ <button onclick="submitWord()">SUBMIT WORD</button>
+
+</div>
+
+<p id="message"></p>
+
+</div>
+
+<div class="panel">
+
+<h2>Opponent: Bot</h2>
+
+<p>Bot points: <strong id="botScore">0</strong></p>
+
+<p id="botMessage">Ready to play!</p>
+
+</div>
+
+<div class="panel">
+
+<h2>Leaderboard</h2>
+
+<div id="leaderboard">
+
+ <p><span>You</span><strong id="leaderYou">0</strong></p>
+
+ <p><span>Bot</span><strong id="leaderBot">0</strong></p>
+
+</div>
+
+</div>
+
+<button onclick="newGame()">NEW MATCH</button>
+
+</main>
+
+<script>
+
+// GAME DATA
+
+let rounds=[];
+
+let round=0;
+
+let score=0;
+
+let botScore=0;
+
+let currency=0;
+
+let played=false;
+
+let dictionary=new Set();
+
+let dictionaryReady=false;
+
+let playableCombinations=[];
+
+const input=document.getElementById('word');
+
+// FIND EVERY THREE-LETTER COMBINATION
+
+// THAT ACTUALLY APPEARS IN A DICTIONARY WORD.
+
+function findPlayableCombinations(){
+
+ const combinations=new Set();
+
+ for(const word of dictionary){
+
+  if(word.length<3)continue;
+
+  for(let i=0;i<word.length-2;i++){
+
+   for(let j=i+1;j<word.length-1;j++){
+
+    for(let k=j+1;k<word.length;k++){
+
+     const combo=
+
+      word[i]+word[j]+word[k];
+
+     combinations.add(combo);
+
+    }
+
+   }
+
+  }
+
+ }
+
+ return Array.from(combinations);
+
+}
+
+// SELECT FIVE DIFFERENT PLAYABLE COMBINATIONS.
+
+function generateRounds(){
+
+ if(playableCombinations.length<5){
+
+  return [];
+
+ }
+
+ const shuffled=[...playableCombinations];
+
+ for(let i=shuffled.length-1;i>0;i--){
+
+  const j=Math.floor(Math.random()*(i+1));
+
+  [shuffled[i],shuffled[j]]=
+
+  [shuffled[j],shuffled[i]];
+
+ }
+
+ return shuffled.slice(0,5).map(combo=>combo.split(''));
+
+}
+
+// LOAD DICTIONARY
+
+async function loadDictionary(){
+
+ const status=document.getElementById('dictionaryStatus');
+
+ try{
+
+  const response=await fetch(
+
+   'https://raw.githubusercontent.com/JakesMD/Re-Enable/refs/heads/main/re-enable.txt'
+
+  );
+
+  if(!response.ok){
+
+   throw new Error('Dictionary download failed');
+
+  }
+
+  const data=await response.text();
+
+  dictionary=new Set(
+
+   data.split(/\r?\n/)
+
+   .map(w=>w.trim().toLowerCase())
+
+   .filter(w=>/^[a-z]+$/.test(w))
+
+  );
+
+  if(dictionary.size===0){
+
+   throw new Error('Dictionary was empty');
+
+  }
+
+  playableCombinations=findPlayableCombinations();
+
+  if(playableCombinations.length<5){
+
+   throw new Error('Not enough playable combinations');
+
+  }
+
+  dictionaryReady=true;
+
+  status.textContent=
+
+   'Dictionary ready! '+
+
+   dictionary.size.toLocaleString()+
+
+   ' words and '+
+
+   playableCombinations.length.toLocaleString()+
+
+   ' playable combinations.';
+
+  rounds=generateRounds();
+
+  render();
+
+ }catch(error){
+
+  status.textContent=
+
+   'Could not load the dictionary. Check your internet connection and refresh.';
+
+  console.error(error);
+
+ }
+
+}
+
+// CURRENT ROUND
+
+function currentLetters(){
+
+ return rounds[round] || ['?','?','?'];
+
+}
+
+// UPDATE SCREEN
+
+function render(){
+
+ document.getElementById('round').textContent=
+
+  Math.min(round+1,5)+'/5';
+
+ document.getElementById('score').textContent=score;
+
+ document.getElementById('currency').textContent=currency;
+
+ document.getElementById('botScore').textContent=botScore;
+
+ document.getElementById('leaderYou').textContent=score;
+
+ document.getElementById('leaderBot').textContent=botScore;
+
+ document.getElementById('letters').innerHTML=
+
+  currentLetters()
+
+  .map(l=>'<div class="letter">'+l+'</div>')
+
+  .join('');
+
+}
+
+// CHECK THAT LETTERS APPEAR IN ORDER
+
+function hasLetters(word,letters){
+
+ let pos=0;
+
+ for(const char of word){
+
+  if(char===letters[pos]){
+
+   pos++;
+
+  }
+
+  if(pos===3){
+
+   return true;
+
+  }
+
+ }
+
+ return false;
+
+}
+
+// KEYBOARD INPUT
+
+function typeLetter(letter){
+
+ if(played||!dictionaryReady||round>=5)return;
+
+ input.value+=letter;
+
+}
+
+function backspace(){
+
+ if(!played&&round<5){
+
+  input.value=input.value.slice(0,-1);
+
+ }
+
+}
+
+function clearWord(){
+
+ if(!played&&round<5){
+
+  input.value='';
+
+ }
+
+}
+
+// SUBMIT WORD
+
+function submitWord(){
+
+ const msg=document.getElementById('message');
+
+ if(!dictionaryReady){
+
+  msg.textContent='Dictionary is still loading.';
+
+  return;
+
+ }
+
+ if(played||round>=5)return;
+
+ const word=input.value.trim().toLowerCase();
+
+ if(word.length<3){
+
+  msg.textContent='Your word needs at least 3 letters.';
+
+  return;
+
+ }
+
+ if(!dictionary.has(word)){
+
+  msg.textContent='That word is not in our word list.';
+
+  return;
+
+ }
+
+ if(!hasLetters(word,currentLetters().map(x=>x.toLowerCase()))){
+
+  msg.textContent=
+
+   'Your word must contain all three letters in order!';
+
+  return;
+
+ }
+
+ played=true;
+
+ score+=1;
+
+ // 3-letter word = 1 Your Letter.
+
+ // 4-letter word = 2 Your Letters.
+
+ // 5-letter word = 3 Your Letters.
+
+ const earned=Math.max(1,word.length-2);
+
+ currency+=earned;
+
+ msg.textContent=
+
+  'Valid word! You earned '+earned+' Your Letters.';
+
+ document.getElementById('botMessage').textContent=
+
+  'Bot completed its turn!';
+
+ botScore+=1;
+
+ render();
+
+ setTimeout(nextRound,1300);
+
+}
+
+// NEXT ROUND
+
+function nextRound(){
+
+ if(round===4){
+
+  document.getElementById('message').textContent=
+
+   'MATCH OVER! Your score: '+score;
+
+  document.getElementById('botMessage').textContent=
+
+   'Bot score: '+botScore;
+
+  return;
+
+ }
+
+ round++;
+
+ played=false;
+
+ input.value='';
+
+ document.getElementById('botMessage').textContent=
+
+  'Ready to play!';
+
+ document.getElementById('message').textContent='';
+
+ render();
+
+}
+
+// NEW MATCH
+
+function newGame(){
+
+ if(!dictionaryReady){
+
+  document.getElementById('message').textContent=
+
+   'Wait for the dictionary to finish loading.';
+
+  return;
+
+ }
+
+ rounds=generateRounds();
+
+ round=0;
+
+ score=0;
+
+ botScore=0;
+
+ currency=0;
+
+ played=false;
+
+ input.value='';
+
+ document.getElementById('message').textContent='';
+
+ document.getElementById('botMessage').textContent=
+
+  'Ready to play!';
+
+ render();
+
+}
+
+// ORIGINAL ON-SCREEN KEYBOARD
+
+const rows=[
+
+ 'QWERTYUIOP',
+
+ 'ASDFGHJKL',
+
+ 'ZXCVBNM'
+
+];
+
+const keyboard=document.getElementById('keyboard');
+
+rows.forEach(row=>{
+
+ const rowElement=document.createElement('div');
+
+ rowElement.className='keyrow';
+
+ row.split('').forEach(letter=>{
+
+  const key=document.createElement('button');
+
+  key.className='key';
+
+  key.textContent=letter;
+
+  key.onclick=()=>typeLetter(letter);
+
+  rowElement.appendChild(key);
+
+ });
+
+ keyboard.appendChild(rowElement);
+
+});
+
+// START GAME
+
+render();
+
+loadDictionary();
+
+</script>
+
+</body>
+
+</html>
