@@ -1,0 +1,1385 @@
+
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Three Letters Showdown</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;padding:15px;background:#071b43;color:white;font-family:Arial,sans-serif;text-align:center}
+
+.container{max-width:650px;margin:20px auto;background:#10346d;padding:22px;border-radius:18px;border:3px solid #ffcc25}
+
+h1,h2,h3{color:#ffcc25}
+
+h1{font-size:30px}
+
+button{border:0;border-radius:9px;padding:12px 16px;margin:5px;background:#ffcc25;color:#071b43;font-size:15px;font-weight:bold;cursor:pointer}
+
+button:disabled{opacity:.45}
+
+input{padding:12px;border-radius:8px;border:2px solid #ffcc25;font-size:16px;max-width:100%}
+
+.menu-button{display:block;width:90%;max-width:330px;margin:10px auto}
+
+.stats{display:flex;justify-content:space-around;flex-wrap:wrap;gap:9px;margin:18px 0}
+
+.stat{background:#071b43;border:1px solid #ffcc25;padding:12px;border-radius:10px;min-width:100px}
+
+.stat strong{display:block;color:#ffcc25;font-size:22px;margin-top:5px}
+
+.panel{background:#071b43;border:1px solid #ffcc25;border-radius:12px;padding:15px;margin:15px 0}
+
+.letters{display:flex;justify-content:center;gap:12px;margin:20px}
+
+.letter{background:#ffcc25;color:#071b43;font-size:34px;font-weight:bold;width:65px;height:65px;border-radius:12px;display:grid;place-items:center}
+
+#wordBox{width:90%;max-width:400px;text-align:center;font-size:23px;font-weight:bold;letter-spacing:2px;background:white;color:#071b43}
+
+.keyboard{max-width:440px;margin:18px auto}
+
+.keyrow{display:flex;justify-content:center;gap:4px;margin:5px 0}
+
+.keyrow button{flex:1;min-width:0;padding:13px 2px;margin:0;font-size:16px}
+
+#message{min-height:28px;color:#ffcc25;font-weight:bold}
+
+.hidden{display:none!important}
+
+.small{font-size:13px;opacity:.8}
+
+#leaderboard{text-align:left;max-width:350px;margin:auto}
+
+.exampleWords{display:flex;justify-content:center;flex-wrap:wrap;gap:7px;margin:12px 0}
+
+.exampleWord{background:#ffcc25;color:#071b43;padding:8px 12px;border-radius:7px;font-weight:bold}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>THREE LETTERS SHOWDOWN</h1>
+
+<p>Turn letters into words!</p>
+
+<div id="homeScreen">
+
+ <div class="panel">
+
+  <h2>MAIN MENU</h2>
+
+  <button class="menu-button" onclick="startBot()">PLAY BOT</button>
+
+  <button class="menu-button" onclick="showOnline()">PLAY OTHERS</button>
+
+  <button class="menu-button" onclick="createParty()">CREATE A PARTY</button>
+
+  <button class="menu-button" onclick="showJoin()">JOIN A PARTY</button>
+
+  <button class="menu-button" onclick="showShop()">SHOP</button>
+
+  <button class="menu-button" onclick="showLeaderboard()">LEADERBOARD</button>
+
+  <button class="menu-button" onclick="showSettings()">ONLINE SETUP</button>
+
+ </div>
+
+ <div class="panel">
+
+  <p>Your Letters</p>
+
+  <h2 id="homeCurrency">0</h2>
+
+  <p id="status">Loading common English words...</p>
+
+ </div>
+
+</div>
+
+<div id="partyScreen" class="hidden">
+
+ <h2>PARTY</h2>
+
+ <div class="panel">
+
+  <p id="partyCodeDisplay">Party code</p>
+
+  <input id="partyCodeInput" placeholder="Enter party code">
+
+  <br>
+
+  <button onclick="joinParty()">JOIN PARTY</button>
+
+  <button onclick="startOnline()">START GAME</button>
+
+  <div id="partyPlayers"></div>
+
+ </div>
+
+ <button onclick="leaveParty()">LEAVE PARTY</button>
+
+ <button onclick="goHome()">HOME</button>
+
+</div>
+
+<div id="gameScreen" class="hidden">
+
+ <div class="stats">
+
+  <div class="stat">Round<strong id="round">1/5</strong></div>
+
+  <div class="stat">Points<strong id="points">0</strong></div>
+
+  <div class="stat">Your Letters<strong id="currency">0</strong></div>
+
+ </div>
+
+ <div class="panel">
+
+  <p>YOUR THREE STARTING LETTERS</p>
+
+  <div class="letters">
+
+   <div class="letter" id="l1">A</div>
+
+   <div class="letter" id="l2">B</div>
+
+   <div class="letter" id="l3">C</div>
+
+  </div>
+
+  <p class="small">Use all three letters in the correct order.</p>
+
+  <hr>
+
+  <p>EXAMPLE WORDS YOU CAN MAKE</p>
+
+  <div id="exampleWords" class="exampleWords"></div>
+
+ </div>
+
+ <input id="wordBox" readonly placeholder="Make your word">
+
+ <div class="keyboard">
+
+  <div class="keyrow">
+
+   <button onclick="typeLetter('Q')">Q</button><button onclick="typeLetter('W')">W</button>
+
+   <button onclick="typeLetter('E')">E</button><button onclick="typeLetter('R')">R</button>
+
+   <button onclick="typeLetter('T')">T</button><button onclick="typeLetter('Y')">Y</button>
+
+   <button onclick="typeLetter('U')">U</button><button onclick="typeLetter('I')">I</button>
+
+   <button onclick="typeLetter('O')">O</button><button onclick="typeLetter('P')">P</button>
+
+  </div>
+
+  <div class="keyrow">
+
+   <button onclick="typeLetter('A')">A</button><button onclick="typeLetter('S')">S</button>
+
+   <button onclick="typeLetter('D')">D</button><button onclick="typeLetter('F')">F</button>
+
+   <button onclick="typeLetter('G')">G</button><button onclick="typeLetter('H')">H</button>
+
+   <button onclick="typeLetter('J')">J</button><button onclick="typeLetter('K')">K</button>
+
+   <button onclick="typeLetter('L')">L</button>
+
+  </div>
+
+  <div class="keyrow">
+
+   <button onclick="typeLetter('Z')">Z</button><button onclick="typeLetter('X')">X</button>
+
+   <button onclick="typeLetter('C')">C</button><button onclick="typeLetter('V')">V</button>
+
+   <button onclick="typeLetter('B')">B</button><button onclick="typeLetter('N')">N</button>
+
+   <button onclick="typeLetter('M')">M</button><button onclick="backspace()">⌫</button>
+
+  </div>
+
+ </div>
+
+ <button onclick="submitWord()">SUBMIT WORD</button>
+
+ <button onclick="useInsurance()">USE INSURANCE</button>
+
+ <button onclick="clearWord()">CLEAR</button>
+
+ <p id="message"></p>
+
+ <div class="panel">
+
+  <h2>LEADERBOARD</h2>
+
+  <div id="leaderboard"></div>
+
+ </div>
+
+ <button id="nextButton" class="hidden" onclick="nextOnlineRound()">NEXT ROUND</button>
+
+ <button onclick="goHome()">HOME</button>
+
+</div>
+
+<div id="shopScreen" class="hidden">
+
+ <h2>SHOP</h2>
+
+ <div class="panel">
+
+  <h3>INSURANCE</h3>
+
+  <p>Cost: 10 Your Letters</p>
+
+  <p>If you're losing, insurance gives you one extra point.</p>
+
+  <button onclick="buyInsurance()">BUY INSURANCE</button>
+
+  <p id="insuranceCount"></p>
+
+ </div>
+
+ <button onclick="goHome()">BACK</button>
+
+</div>
+
+<div id="leaderboardScreen" class="hidden">
+
+ <h2>LEADERBOARD</h2>
+
+ <div class="panel" id="fullLeaderboard"></div>
+
+ <button onclick="goHome()">BACK</button>
+
+</div>
+
+<div id="settingsScreen" class="hidden">
+
+ <h2>ONLINE SETUP</h2>
+
+ <div class="panel">
+
+  <p class="small">Enter your Supabase Project URL and publishable/anon key. Never use your service-role key.</p>
+
+  <input id="supabaseUrl" placeholder="Supabase Project URL" style="width:95%">
+
+  <br><br>
+
+  <input id="supabaseKey" placeholder="Supabase publishable / anon key" style="width:95%">
+
+  <br><br>
+
+  <button onclick="saveSupabase()">CONNECT</button>
+
+  <p id="setupMessage"></p>
+
+ </div>
+
+ <button onclick="goHome()">BACK</button>
+
+</div>
+
+</div>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+let dictionary = new Set();
+
+let combinations = new Map();
+
+let selectedCombos = [];
+
+let currentLetters = "";
+
+let currentWord = "";
+
+let round = 1;
+
+let points = 0;
+
+let botPoints = 0;
+
+let currency = Number(localStorage.getItem("tls_currency") || 0);
+
+let insuranceOwned = Number(localStorage.getItem("tls_insurance") || 0);
+
+let insuranceUsed = false;
+
+let usedWords = new Set();
+
+let mode = "bot";
+
+let playerName = localStorage.getItem("tls_name") || "Player";
+
+let playerId = localStorage.getItem("tls_player_id");
+
+let supabaseClient = null;
+
+let partyChannel = null;
+
+let partyCode = "";
+
+let isHost = false;
+
+let onlinePlayers = {};
+
+let submittedThisRound = false;
+
+if (!playerId) {
+
+ playerId = "p" + Math.random().toString(36).slice(2,12);
+
+ localStorage.setItem("tls_player_id",playerId);
+
+}
+
+function show(id) {
+
+ ["homeScreen","partyScreen","gameScreen","shopScreen","leaderboardScreen","settingsScreen"]
+
+ .forEach(x => $(x).classList.add("hidden"));
+
+ $(id).classList.remove("hidden");
+
+}
+
+function goHome() {
+
+ if (partyChannel) leaveParty();
+
+ show("homeScreen");
+
+ updateCurrency();
+
+}
+
+function updateCurrency() {
+
+ $("currency").textContent = currency;
+
+ $("homeCurrency").textContent = currency;
+
+ localStorage.setItem("tls_currency",currency);
+
+}
+
+function showShop() {
+
+ show("shopScreen");
+
+ $("insuranceCount").textContent = "Insurance owned: " + insuranceOwned;
+
+}
+
+function showLeaderboard() {
+
+ show("leaderboardScreen");
+
+ $("fullLeaderboard").innerHTML =
+
+ `<p>${escapeHTML(playerName)}: ${points} points</p>
+
+  <p>Bot: ${botPoints} points</p>
+
+  <p>Your Letters: ${currency}</p>`;
+
+}
+
+function showSettings() {
+
+ show("settingsScreen");
+
+}
+
+function showOnline() {
+
+ show("partyScreen");
+
+ $("partyCodeDisplay").textContent = "Enter a party code or create a party.";
+
+}
+
+function showJoin() {
+
+ showOnline();
+
+ $("partyCodeInput").focus();
+
+}
+
+function escapeHTML(s) {
+
+ return String(s).replace(/[&<>"']/g,c=>({
+
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+
+ })[c]);
+
+}
+
+/*
+
+ COMMON WORD COMBINATION GENERATOR
+
+ Downloads a frequency-ranked English word list.
+
+ Words earlier in the list are generally more common.
+
+ Each combination is created from actual words.
+
+ It is accepted only if at least four different words
+
+ contain its three letters in the correct order.
+
+*/
+
+async function loadDictionary() {
+
+ const sources = [
+
+  "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/content/2018/en/en_50k.txt",
+
+  "https://raw.githubusercontent.com/dwyl/english-words/master/words_alpha.txt"
+
+ ];
+
+ let frequencyList = [];
+
+ for (let i=0;i<sources.length;i++) {
+
+  try {
+
+   $("status").textContent = "Loading English word list...";
+
+   const response = await fetch(sources[i]);
+
+   if (!response.ok) continue;
+
+   const content = await response.text();
+
+   const lines = content.split(/\r?\n/);
+
+   if (i===0) {
+
+    for (const line of lines) {
+
+     const word = line.trim().split(/\s+/)[0].toUpperCase();
+
+     if (/^[A-Z]{3,12}$/.test(word) && !dictionary.has(word)) {
+
+      dictionary.add(word);
+
+      frequencyList.push(word);
+
+     }
+
+    }
+
+   } else {
+
+    const fallback = [];
+
+    for (const line of lines) {
+
+     const word = line.trim().toUpperCase();
+
+     if (/^[A-Z]{3,12}$/.test(word) && !dictionary.has(word)) {
+
+      dictionary.add(word);
+
+      fallback.push(word);
+
+     }
+
+    }
+
+    frequencyList.push(...fallback);
+
+   }
+
+   if (dictionary.size>1000) break;
+
+  } catch(e) {
+
+   console.log("Dictionary source unavailable:",sources[i]);
+
+  }
+
+ }
+
+ buildCombinations(frequencyList);
+
+ if (selectedCombos.length>=100) {
+
+  $("status").textContent =
+
+   "Ready! 100 combinations with at least 4 words each.";
+
+ } else {
+
+  $("status").textContent =
+
+   "Loaded " + selectedCombos.length +
+
+   " qualifying combinations. More common words may be needed.";
+
+ }
+
+}
+
+function buildCombinations(words) {
+
+ combinations.clear();
+
+ /*
+
+ Words are processed in frequency order.
+
+ The first four words stored for a combination
+
+ are therefore its highest-frequency examples.
+
+ */
+
+ for (const word of words) {
+
+  if (word.length<3 || word.length>12) continue;
+
+  const seen = new Set();
+
+  for (let a=0;a<word.length-2;a++) {
+
+   for (let b=a+1;b<word.length-1;b++) {
+
+    for (let c=b+1;c<word.length;c++) {
+
+     const combo=word[a]+word[b]+word[c];
+
+     if (seen.has(combo)) continue;
+
+     seen.add(combo);
+
+     if (!combinations.has(combo)) {
+
+      combinations.set(combo,[]);
+
+     }
+
+     const list=combinations.get(combo);
+
+     if (!list.includes(word)) list.push(word);
+
+    }
+
+   }
+
+  }
+
+ }
+
+ /*
+
+ Remove combinations that do not have four words.
+
+ Rank remaining combinations by the quality of
+
+ their first four (most frequent) example words.
+
+ */
+
+ const valid=[...combinations.entries()]
+
+  .filter(([combo,words])=>words.length>=4)
+
+  .map(([combo,words])=>({
+
+   combo,
+
+   words,
+
+   score:words.slice(0,4).reduce((sum,word)=>{
+
+    return sum + words.indexOf(word);
+
+   },0)
+
+  }));
+
+ valid.sort((a,b)=>a.score-b.score);
+
+ selectedCombos=valid.slice(0,100).map(item=>item.combo);
+
+ combinations=new Map(
+
+  valid.slice(0,100).map(item=>[item.combo,item.words])
+
+ );
+
+ console.log("Qualifying combinations:",selectedCombos.length);
+
+ console.log("Combination examples:",[...combinations.entries()]);
+
+}
+
+function hasLetters(word,letters) {
+
+ let pos=0;
+
+ for (const ch of word) {
+
+  if (ch===letters[pos]) pos++;
+
+  if (pos===3) return true;
+
+ }
+
+ return false;
+
+}
+
+function chooseCombination() {
+
+ if (!selectedCombos.length) {
+
+  $("message").textContent="The word list is still loading.";
+
+  return null;
+
+ }
+
+ return selectedCombos[Math.floor(Math.random()*selectedCombos.length)];
+
+}
+
+function showExamples() {
+
+ const words=combinations.get(currentLetters)||[];
+
+ $("exampleWords").innerHTML=words.slice(0,4).map(word=>
+
+  `<span class="exampleWord">${escapeHTML(word)}</span>`
+
+ ).join("");
+
+}
+
+function startBot() {
+
+ if (selectedCombos.length<100) {
+
+  alert("The game needs 100 qualifying combinations before you start. Current total: "+selectedCombos.length);
+
+  return;
+
+ }
+
+ mode="bot";
+
+ beginGame();
+
+}
+
+function beginGame() {
+
+ show("gameScreen");
+
+ round=1;
+
+ points=0;
+
+ botPoints=0;
+
+ usedWords.clear();
+
+ insuranceUsed=false;
+
+ newRound();
+
+}
+
+function newRound() {
+
+ if (round>5) {
+
+  finishGame();
+
+  return;
+
+ }
+
+ currentLetters=chooseCombination();
+
+ if (!currentLetters) return;
+
+ currentWord="";
+
+ usedWords.clear();
+
+ submittedThisRound=false;
+
+ $("l1").textContent=currentLetters[0];
+
+ $("l2").textContent=currentLetters[1];
+
+ $("l3").textContent=currentLetters[2];
+
+ $("wordBox").value="";
+
+ $("round").textContent=round+"/5";
+
+ $("points").textContent=points;
+
+ $("message").textContent="Make a word using all three letters in order!";
+
+ $("nextButton").classList.add("hidden");
+
+ showExamples();
+
+ renderLeaderboard();
+
+ updateCurrency();
+
+}
+
+function typeLetter(letter) {
+
+ if (mode==="online" && submittedThisRound) return;
+
+ currentWord+=letter;
+
+ $("wordBox").value=currentWord;
+
+}
+
+function backspace() {
+
+ currentWord=currentWord.slice(0,-1);
+
+ $("wordBox").value=currentWord;
+
+}
+
+function clearWord() {
+
+ currentWord="";
+
+ $("wordBox").value="";
+
+}
+
+function botChooseWord() {
+
+ const options=combinations.get(currentLetters)||[];
+
+ const available=options.filter(w=>!usedWords.has(w));
+
+ if (!available.length) return null;
+
+ return available[Math.floor(Math.random()*available.length)];
+
+}
+
+function earnForWord(word) {
+
+ const earned=Math.max(1,word.length-2);
+
+ currency+=earned;
+
+ updateCurrency();
+
+ return earned;
+
+}
+
+function submitWord() {
+
+ const word=currentWord.toUpperCase();
+
+ if (mode==="online" && submittedThisRound) {
+
+  $("message").textContent="You already submitted this round.";
+
+  return;
+
+ }
+
+ if (!word) {
+
+  $("message").textContent="Enter a word first.";
+
+  return;
+
+ }
+
+ if (!dictionary.has(word)) {
+
+  $("message").textContent="That word isn't in the dictionary.";
+
+  return;
+
+ }
+
+ if (!hasLetters(word,currentLetters)) {
+
+  $("message").textContent="Use all three letters in the correct order.";
+
+  return;
+
+ }
+
+ if (usedWords.has(word)) {
+
+  $("message").textContent="That word has already been used.";
+
+  return;
+
+ }
+
+ usedWords.add(word);
+
+ points++;
+
+ const earned=earnForWord(word);
+
+ $("message").textContent=
+
+  `Good word! You earned ${earned} Your Letters.`;
+
+ currentWord="";
+
+ $("wordBox").value="";
+
+ $("points").textContent=points;
+
+ if (mode==="bot") {
+
+  const botWord=botChooseWord();
+
+  if (botWord) {
+
+   usedWords.add(botWord);
+
+   botPoints++;
+
+   $("message").textContent+=` The bot played ${botWord}.`;
+
+  } else {
+
+   $("message").textContent+=" The bot couldn't find another word.";
+
+  }
+
+  renderLeaderboard();
+
+  setTimeout(()=>{
+
+   round++;
+
+   newRound();
+
+  },1200);
+
+ } else {
+
+  submittedThisRound=true;
+
+  sendOnlineScore();
+
+  $("message").textContent+=" Waiting for the next round.";
+
+  if (isHost) $("nextButton").classList.remove("hidden");
+
+ }
+
+}
+
+function renderLeaderboard() {
+
+ if (mode==="bot") {
+
+  $("leaderboard").innerHTML=
+
+   `<p>${escapeHTML(playerName)}: ${points}</p>
+
+    <p>Bot: ${botPoints}</p>`;
+
+ } else {
+
+  const rows=Object.values(onlinePlayers).sort((a,b)=>b.points-a.points);
+
+  $("leaderboard").innerHTML=rows.map(p=>
+
+   `<p>${escapeHTML(p.name)}: ${p.points}</p>`).join("");
+
+ }
+
+}
+
+function finishGame() {
+
+ $("round").textContent="Finished";
+
+ $("message").textContent=`Match over! You scored ${points} points.`;
+
+ renderLeaderboard();
+
+}
+
+function useInsurance() {
+
+ if (insuranceUsed) {
+
+  $("message").textContent="You've already used insurance this match.";
+
+  return;
+
+ }
+
+ let opponent=mode==="bot"?botPoints:
+
+  Math.max(0,...Object.values(onlinePlayers)
+
+   .filter(p=>p.id!==playerId).map(p=>p.points));
+
+ if (points>=opponent) {
+
+  $("message").textContent="Insurance is only available when you're losing.";
+
+  return;
+
+ }
+
+ if (currency<10) {
+
+  $("message").textContent="You need 10 Your Letters.";
+
+  return;
+
+ }
+
+ currency-=10;
+
+ points++;
+
+ insuranceUsed=true;
+
+ updateCurrency();
+
+ $("points").textContent=points;
+
+ $("message").textContent="Insurance used! You earned one point.";
+
+ renderLeaderboard();
+
+}
+
+function buyInsurance() {
+
+ if (currency<10) {
+
+  alert("You need 10 Your Letters.");
+
+  return;
+
+ }
+
+ currency-=10;
+
+ insuranceOwned++;
+
+ localStorage.setItem("tls_insurance",insuranceOwned);
+
+ updateCurrency();
+
+ showShop();
+
+ alert("Insurance purchased!");
+
+}
+
+function saveSupabase() {
+
+ const url=$("supabaseUrl").value.trim();
+
+ const key=$("supabaseKey").value.trim();
+
+ if (!url||!key) {
+
+  $("setupMessage").textContent="Enter both details.";
+
+  return;
+
+ }
+
+ try {
+
+  supabaseClient=window.supabase.createClient(url,key);
+
+  localStorage.setItem("tls_supabase_url",url);
+
+  localStorage.setItem("tls_supabase_key",key);
+
+  $("setupMessage").textContent="Supabase client configured.";
+
+  $("status").textContent="Supabase configured.";
+
+ } catch(e) {
+
+  $("setupMessage").textContent="Could not configure Supabase.";
+
+ }
+
+}
+
+function loadSupabaseSettings() {
+
+ const url=localStorage.getItem("tls_supabase_url");
+
+ const key=localStorage.getItem("tls_supabase_key");
+
+ if (url&&key) {
+
+  $("supabaseUrl").value=url;
+
+  $("supabaseKey").value=key;
+
+  try {
+
+   supabaseClient=window.supabase.createClient(url,key);
+
+   $("status").textContent="Supabase configured.";
+
+  } catch(e) {}
+
+ }
+
+}
+
+async function createParty() {
+
+ const code=Math.random().toString(36).substring(2,8).toUpperCase();
+
+ $("partyCodeInput").value=code;
+
+ await connectParty(code,true);
+
+}
+
+async function joinParty() {
+
+ const code=$("partyCodeInput").value.trim().toUpperCase();
+
+ if (!code) {
+
+  alert("Enter a party code.");
+
+  return;
+
+ }
+
+ await connectParty(code,false);
+
+}
+
+async function connectParty(code,host) {
+
+ if (!supabaseClient) {
+
+  alert("Set up Supabase first using ONLINE SETUP.");
+
+  showSettings();
+
+  return;
+
+ }
+
+ if (partyChannel) await leaveParty();
+
+ partyCode=code;
+
+ isHost=host;
+
+ onlinePlayers={};
+
+ partyChannel=supabaseClient.channel("tls-party-"+code,{
+
+  config:{presence:{key:playerId},broadcast:{self:false}}
+
+ });
+
+ partyChannel
+
+ .on("presence",{event:"sync"},updatePresence)
+
+ .on("broadcast",{event:"round_start"},({payload})=>{
+
+  receiveRound(payload);
+
+ })
+
+ .on("broadcast",{event:"score"},({payload})=>{
+
+  onlinePlayers[payload.id]=payload;
+
+  renderLeaderboard();
+
+ })
+
+ .subscribe(async status=>{
+
+  if (status==="SUBSCRIBED") {
+
+   await partyChannel.track({
+
+    id:playerId,name:playerName,points:0
+
+   });
+
+   $("partyCodeDisplay").textContent="Party code: "+code;
+
+   updatePresence();
+
+  }
+
+ });
+
+ show("partyScreen");
+
+}
+
+function updatePresence() {
+
+ if (!partyChannel) return;
+
+ const state=partyChannel.presenceState();
+
+ const names=[];
+
+ Object.values(state).forEach(entries=>{
+
+  entries.forEach(entry=>{
+
+   names.push(entry.name||"Player");
+
+   onlinePlayers[entry.id]={
+
+    id:entry.id,
+
+    name:entry.name||"Player",
+
+    points:entry.points||0
+
+   };
+
+  });
+
+ });
+
+ $("partyPlayers").innerHTML="<h3>Players</h3>"+
+
+  names.map(n=>`<p>${escapeHTML(n)}</p>`).join("");
+
+}
+
+function startOnline() {
+
+ if (!partyChannel) {
+
+  alert("Join or create a party first.");
+
+  return;
+
+ }
+
+ if (!isHost) {
+
+  alert("Only the party creator can start the game.");
+
+  return;
+
+ }
+
+ if (!selectedCombos.length) {
+
+  alert("Wait for the word list to load.");
+
+  return;
+
+ }
+
+ mode="online";
+
+ round=1;
+
+ points=0;
+
+ insuranceUsed=false;
+
+ usedWords.clear();
+
+ const letters=chooseCombination();
+
+ partyChannel.send({
+
+  type:"broadcast",
+
+  event:"round_start",
+
+  payload:{round:1,letters}
+
+ });
+
+ receiveRound({round:1,letters});
+
+}
+
+function receiveRound(payload) {
+
+ mode="online";
+
+ round=payload.round;
+
+ currentLetters=payload.letters;
+
+ currentWord="";
+
+ usedWords.clear();
+
+ submittedThisRound=false;
+
+ show("gameScreen");
+
+ $("l1").textContent=currentLetters[0];
+
+ $("l2").textContent=currentLetters[1];
+
+ $("l3").textContent=currentLetters[2];
+
+ $("round").textContent=round+"/5";
+
+ $("wordBox").value="";
+
+ $("message").textContent="Online round! Make your word.";
+
+ $("nextButton").classList.add("hidden");
+
+ showExamples();
+
+ renderLeaderboard();
+
+}
+
+function sendOnlineScore() {
+
+ if (!partyChannel) return;
+
+ const payload={
+
+  id:playerId,
+
+  name:playerName,
+
+  points,
+
+  currency
+
+ };
+
+ onlinePlayers[playerId]=payload;
+
+ partyChannel.send({
+
+  type:"broadcast",
+
+  event:"score",
+
+  payload
+
+ });
+
+ renderLeaderboard();
+
+}
+
+function nextOnlineRound() {
+
+ if (!isHost||!partyChannel) return;
+
+ if (round>=5) {
+
+  round=6;
+
+  finishGame();
+
+  return;
+
+ }
+
+ const letters=chooseCombination();
+
+ partyChannel.send({
+
+  type:"broadcast",
+
+  event:"round_start",
+
+  payload:{round:round+1,letters}
+
+ });
+
+ receiveRound({round:round+1,letters});
+
+}
+
+async function leaveParty() {
+
+ if (partyChannel) {
+
+  await supabaseClient.removeChannel(partyChannel);
+
+  partyChannel=null;
+
+ }
+
+ partyCode="";
+
+ isHost=false;
+
+ $("partyPlayers").innerHTML="";
+
+}
+
+loadSupabaseSettings();
+
+updateCurrency();
+
+loadDictionary();
+
+</script>
+
+</body>
+
+</html>
